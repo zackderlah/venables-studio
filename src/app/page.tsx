@@ -49,6 +49,10 @@ export default function Home() {
   const [isShowcaseHover, setIsShowcaseHover] = useState(false);
   const [showcaseCursor, setShowcaseCursor] = useState({ x: 0, y: 0 });
   const heroRef = useRef(null);
+  const venablesTextRef = useRef<HTMLSpanElement | null>(null);
+  const subtitleRef = useRef<HTMLDivElement | null>(null);
+  const [subtitleFontSizePx, setSubtitleFontSizePx] = useState<number | null>(null);
+  const [venablesWidthPx, setVenablesWidthPx] = useState<number | null>(null);
   const titlePad = '\u00A0\u00A0\u00A0\u00A0\u00A0'; // five non-breaking spaces
 
   useEffect(() => {
@@ -64,6 +68,58 @@ export default function Home() {
     return () => {
       hero.removeEventListener('mouseenter', handleMouseEnter);
       hero.removeEventListener('mouseleave', handleMouseLeave);
+    };
+  }, []);
+
+  // Fit the subtitle to the exact width of "VENABLES"
+  useEffect(() => {
+    const venablesEl = venablesTextRef.current;
+    const subtitleEl = subtitleRef.current;
+    if (!venablesEl || !subtitleEl) return;
+
+    let raf = 0;
+
+    const fit = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+
+        const targetWidth = venablesEl.getBoundingClientRect().width;
+        if (!Number.isFinite(targetWidth) || targetWidth <= 0) return;
+
+        // Set width immediately for accurate measurements
+        subtitleEl.style.width = `${targetWidth}px`;
+
+        // Binary search for the largest font size that fits on one line
+        const min = 6;
+        const max = 18;
+        let lo = min;
+        let hi = max;
+
+        subtitleEl.style.whiteSpace = 'nowrap';
+
+        for (let i = 0; i < 14; i += 1) {
+          const mid = (lo + hi) / 2;
+          subtitleEl.style.fontSize = `${mid}px`;
+          if (subtitleEl.scrollWidth <= targetWidth) lo = mid;
+          else hi = mid;
+        }
+
+        const fitted = Math.max(min, Math.floor(lo * 10) / 10);
+        setVenablesWidthPx(targetWidth);
+        setSubtitleFontSizePx(fitted);
+      });
+    };
+
+    const ro = new ResizeObserver(fit);
+    ro.observe(venablesEl);
+    window.addEventListener('resize', fit);
+    fit();
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -179,13 +235,22 @@ export default function Home() {
         link: '#',
       },
       {
-        title: 'TechLab',
-        desc: 'A modular landing page exploring cards, grids, and UI density.',
-        year: '2024',
-        image: '/images/sportsclub/localhost_5173_ (4).png',
-        gallery: ['/images/sportsclub/localhost_5173_ (4).png'],
-        extendedDesc: 'A component-driven layout with a focus on spacing, alignment, and smooth micro-interactions.',
-        technologies: ['Next.js', 'CSS'],
+        title: 'Venaverse',
+        desc: 'A media reviewing platform for discovering, rating, and sharing thoughts on films, shows, and more.',
+        year: '2026',
+        image: '/images/venaverse/6486b9c8-809b-408a-8b52-48d889446257.png',
+        gallery: [
+          '/images/venaverse/6486b9c8-809b-408a-8b52-48d889446257.png',
+          '/images/venaverse/2026-01-28 16_57_12-.png',
+          '/images/venaverse/2026-01-28 16_58_04-vena_verse - Thorium.png',
+          '/images/venaverse/2026-01-28 16_58_54-vena_verse - Thorium.png',
+          '/images/venaverse/2026-01-28 16_59_29-.png',
+          '/images/venaverse/2026-01-28 16_59_45-.png',
+          '/images/venaverse/2026-01-28 17_00_22-.png',
+        ],
+        extendedDesc:
+          'Venaverse is a media review experience designed for quick logging and thoughtful discovery. Users can create posts, assign categories, add creators, track years, and rate titles—wrapped in a clean, modern UI with a community-forward feel.',
+        technologies: ['Next.js', 'React', 'TypeScript', 'CSS'],
         link: '#',
       },
     ],
@@ -346,11 +411,38 @@ export default function Home() {
                        style={{
                          display: 'grid',
                          gridTemplateColumns: '1fr 1fr',
+                         gridTemplateRows: 'auto auto auto',
                          columnGap: 'clamp(10px, 2vw, 56px)',
                        }}
                      >
-                       <div style={{ gridColumn: '1 / 2', gridRow: 1, textAlign: 'right' }}>VENABLES</div>
-                       <div style={{ gridColumn: '2 / 3', gridRow: 2, textAlign: 'left' }}>STUDIO</div>
+                       <div style={{ gridColumn: '1 / 2', gridRow: 1, justifySelf: 'end' }}>
+                         <span ref={venablesTextRef} style={{ display: 'inline-block' }}>
+                           VENABLES
+                         </span>
+                       </div>
+                       <div
+                         ref={subtitleRef}
+                         style={{
+                           gridColumn: '1 / 2',
+                           gridRow: 2,
+                           justifySelf: 'end',
+                           width: venablesWidthPx ? `${venablesWidthPx}px` : 'auto',
+                           textAlign: 'left',
+                           marginTop: 'clamp(10px, 1.2vw, 18px)',
+                           textTransform: 'uppercase',
+                           fontFamily:
+                             'var(--font-neue-montreal), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                           fontWeight: 400,
+                           fontSize: subtitleFontSizePx ? `${subtitleFontSizePx}px` : 'clamp(9px, 1vw, 13px)',
+                           lineHeight: 1.3,
+                           letterSpacing: '0.04em',
+                           opacity: 0.78,
+                           whiteSpace: 'nowrap',
+                         }}
+                       >
+                         software engineer since 2022, specialized in creating beautifully curated websites
+                       </div>
+                       <div style={{ gridColumn: '2 / 3', gridRow: 3, textAlign: 'left' }}>STUDIO</div>
                      </div>
             </div>
           </div>
