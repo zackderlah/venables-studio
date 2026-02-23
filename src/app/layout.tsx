@@ -43,6 +43,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${neueMontreal.variable} ${neueMontrealBold.variable}`}>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }",
+          }}
+        />
+      </head>
       <body
         className="antialiased"
         style={{ margin: 0, padding: 0 }}

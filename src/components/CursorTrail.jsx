@@ -29,7 +29,7 @@ export default function CursorTrail({ isActive }) {
         const dy = targetPosition.current.y - prev.y;
         
         // Spring physics: smooth easing with velocity
-        const spring = 0.15; // Lower = smoother, slower
+        const spring = 0.08; // Lower = smoother, slower
         const friction = 0.8; // Damping factor
         
         const newX = prev.x + dx * spring;
@@ -66,7 +66,7 @@ export default function CursorTrail({ isActive }) {
         transform: 'translate(-50%, -50%)',
         zIndex: 99999,
         opacity: isActive ? 1 : 0,
-        transition: 'opacity 200ms',
+        transition: 'opacity 450ms cubic-bezier(0.16, 1, 0.3, 1)',
         mixBlendMode: 'difference',
         isolation: 'isolate',
       }}
