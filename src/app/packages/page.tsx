@@ -65,41 +65,63 @@ export default function PackagesPage() {
           top: 0,
           left: 0,
           right: 0,
-          zIndex: 1000,
+          zIndex: 100000,
           height: 56,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 40px',
+          color: '#fff',
           background: '#111111',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
+          pointerEvents: 'auto',
         }}
       >
-        <Link
-          href="/"
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Link
+            href="/"
+            style={{
+              color: 'inherit',
+              textDecoration: 'none',
+              fontSize: 14,
+              letterSpacing: '0.02em',
+              opacity: 0.95,
+            }}
+          >
+            Z.VENABLES
+          </Link>
+        </div>
+        <nav
           style={{
-            color: 'inherit',
-            textDecoration: 'none',
-            fontSize: 14,
-            letterSpacing: '0.02em',
-            opacity: 0.95,
-          }}
-        >
-          Z.VENABLES
-        </Link>
-        <Link
-          href="/"
-          style={{
-            color: 'inherit',
-            textDecoration: 'none',
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 18,
             fontSize: 12,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            opacity: 0.8,
+            opacity: 0.9,
           }}
         >
-          (BACK)
-        </Link>
+          <Link href="/" style={{ color: 'inherit', textDecoration: 'none', opacity: 0.65 }}>
+            (HOME)
+          </Link>
+          <Link href="/#about" style={{ color: 'inherit', textDecoration: 'none' }}>
+            (ABOUT)
+          </Link>
+          <Link href="/#services" style={{ color: 'inherit', textDecoration: 'none' }}>
+            (SERVICES)
+          </Link>
+          <span style={{ color: 'inherit', opacity: 0.5 }}>(PACKAGES)</span>
+          <Link href="/#selected" style={{ color: 'inherit', textDecoration: 'none' }}>
+            (SHOWCASE)
+          </Link>
+          <Link href="/#contact" style={{ color: 'inherit', textDecoration: 'none' }}>
+            (CONTACT)
+          </Link>
+        </nav>
+        <div style={{ flex: 1 }} />
       </header>
 
       {/* Content */}

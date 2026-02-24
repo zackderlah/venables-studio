@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import Dither from '@/components/Dither';
+import HeroVantaBackground from '@/components/hero/HeroVantaBackground';
 import CursorTrail from '@/components/CursorTrail';
+import ButterflyFollower from '@/components/ButterflyFollower';
 
 const TechModel3D = dynamic(() => import('@/components/TechModel3D'), { ssr: false });
 
@@ -54,15 +55,25 @@ export default function Home() {
   const [selectedWork, setSelectedWork] = useState(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [scrollPercent, setScrollPercent] = useState(0);
+  const [headerLightBg, setHeaderLightBg] = useState(false);
   const [isShowcaseHover, setIsShowcaseHover] = useState(false);
   const [showcaseCursor, setShowcaseCursor] = useState({ x: 0, y: 0 });
   const heroRef = useRef(null);
+  const aboutRef = useRef<HTMLElement | null>(null);
   const venablesTextRef = useRef<HTMLSpanElement | null>(null);
   const titlePad = '\u00A0\u00A0\u00A0\u00A0\u00A0'; // five non-breaking spaces
 
-  // Scroll to top on refresh/mount
+  // Scroll to top on refresh/mount, or scroll to hash section when navigating with hash (e.g. from packages page)
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const hash = window.location.hash;
+    if (hash) {
+      const el = document.querySelector(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, []);
 
   useEffect(() => {
@@ -78,6 +89,25 @@ export default function Home() {
     return () => {
       hero.removeEventListener('mouseenter', handleMouseEnter);
       hero.removeEventListener('mouseleave', handleMouseLeave);
+    };
+  }, []);
+
+  // Header color: dark text when over light background (About section)
+  useEffect(() => {
+    const update = () => {
+      const about = aboutRef.current;
+      if (!about) return;
+      const rect = about.getBoundingClientRect();
+      const headerHeight = 56;
+      const isOverLight = rect.top < headerHeight && rect.bottom > 0;
+      setHeaderLightBg(isOverLight);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
     };
   }, []);
 
@@ -243,31 +273,36 @@ export default function Home() {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 40px',
-          color: '#fff',
+          color: headerLightBg ? '#111' : '#fff',
           background: 'transparent',
+          transition: 'color 0.2s ease',
           backdropFilter: 'none',
           WebkitBackdropFilter: 'none',
           borderBottom: 'none',
           pointerEvents: 'auto',
         }}
       >
-        <a
-          href="#home"
-          style={{
-            color: 'inherit',
-            textDecoration: 'none',
-            fontSize: 14,
-            letterSpacing: '0.02em',
-            opacity: 0.95,
-          }}
-        >
-          Z.VENABLES
-        </a>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <a
+            href="#home"
+            style={{
+              color: 'inherit',
+              textDecoration: 'none',
+              fontSize: 14,
+              letterSpacing: '0.02em',
+              opacity: 0.95,
+            }}
+          >
+            Z.VENABLES
+          </a>
+        </div>
 
         <nav
           style={{
+            flex: 1,
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: 18,
             fontSize: 12,
             letterSpacing: '0.14em',
@@ -284,6 +319,9 @@ export default function Home() {
           <a href="#services" style={{ color: 'inherit', textDecoration: 'none' }}>
             (SERVICES)
           </a>
+          <Link href="/packages" style={{ color: 'inherit', textDecoration: 'none' }}>
+            (PACKAGES)
+          </Link>
           <a href="#selected" style={{ color: 'inherit', textDecoration: 'none' }}>
             (SHOWCASE)
           </a>
@@ -292,7 +330,9 @@ export default function Home() {
           </a>
         </nav>
 
-        <div style={{ fontSize: 12, letterSpacing: '0.06em', opacity: 0.9 }}>{scrollPercent}%</div>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', fontSize: 12, letterSpacing: '0.06em', opacity: 0.9 }}>
+          {scrollPercent}%
+        </div>
       </header>
 
       {/* Cursor Trail - only when NOT over hero */}
@@ -319,20 +359,11 @@ export default function Home() {
           height: '100vh',
           position: 'relative',
           overflow: 'hidden',
-          background: '#000',
+          background: '#111111',
         }}
       >
         <div className="hero-entrance-bg" style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-          <Dither
-            waveColor={[0.5, 0.5, 0.5]}
-            disableAnimation={false}
-            enableMouseInteraction
-            mouseRadius={0.3}
-            colorNum={6}
-            waveAmplitude={0.3}
-            waveFrequency={3}
-            waveSpeed={0.05}
-          />
+          <HeroVantaBackground />
         </div>
 
         <div
@@ -387,7 +418,7 @@ export default function Home() {
                          }}
                        >
                          <span ref={venablesTextRef} style={{ display: 'block' }}>
-                           VENABLES
+                           Butterfly
                          </span>
                          <div
                            className="hero-entrance-child hero-entrance-child-3"
@@ -496,14 +527,18 @@ export default function Home() {
 
       {/* ABOUT */}
       <section
+        ref={aboutRef}
         id="about"
         style={{
-          background: '#111111',
-          color: '#fff',
+          background: '#f5f5f5',
+          color: '#111',
+          position: 'relative',
+          overflow: 'hidden',
           padding: 'clamp(80px, 12vw, 160px) clamp(40px, 6vw, 120px) clamp(16px, 2vw, 28px) clamp(40px, 6vw, 120px)',
         }}
       >
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+        <ButterflyFollower containerRef={aboutRef} />
+        <div style={{ maxWidth: 1400, margin: '0 auto', position: 'relative', zIndex: 2 }}> 
           <Reveal stagger>
             <div style={{ marginBottom: 'clamp(40px, 6vw, 80px)', textAlign: 'center' }}>
               <div
@@ -520,7 +555,7 @@ export default function Home() {
                     fontSize: 14,
                     letterSpacing: '0.18em',
                     textTransform: 'uppercase',
-                    color: 'rgba(255,255,255,0.9)',
+                    color: 'rgba(0,0,0,0.85)',
                   }}
                 >
                   ({titlePad}ABOUT{titlePad})
@@ -538,7 +573,7 @@ export default function Home() {
                   opacity: 0.92,
                 }}
               >
-                Venables Studio is a Melbourne-based web studio focused on building fast, modern websites for local businesses.
+                Butterfly Studio is a Melbourne-based web studio focused on building fast, modern websites for local businesses.
               </p>
               <p
                 className="reveal-child"
@@ -579,9 +614,6 @@ export default function Home() {
                 }}
               >
                 React · Next.js · TypeScript · Tailwind · CSS · Node
-              </div>
-              <div className="reveal-child">
-                <TechModel3D />
               </div>
             </div>
           </Reveal>
@@ -697,6 +729,12 @@ export default function Home() {
               >
                 View Packages
               </Link>
+            </div>
+          </Reveal>
+
+          <Reveal>
+            <div className="reveal-child">
+              <TechModel3D />
             </div>
           </Reveal>
 
@@ -952,7 +990,7 @@ export default function Home() {
       <footer style={{ background: '#111111', color: '#fff', padding: '40px 20px 40px clamp(40px, 6vw, 120px)' }}>
         <Reveal>
           <div style={{ maxWidth: 1400, fontSize: 12, opacity: 0.6 }}>
-            © {new Date().getFullYear()} Venables Studio
+            © {new Date().getFullYear()} Butterfly Studio
           </div>
         </Reveal>
       </footer>

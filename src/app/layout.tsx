@@ -32,7 +32,7 @@ const neueMontrealBold = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Venables Studio",
+  title: "Butterfly Studio",
   description: "Professional web studio",
 };
 
