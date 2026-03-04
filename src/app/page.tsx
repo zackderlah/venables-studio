@@ -2,12 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import HeroVantaBackground from '@/components/hero/HeroVantaBackground';
 import CursorTrail from '@/components/CursorTrail';
 import ButterflyFollower from '@/components/ButterflyFollower';
 
-const TechModel3D = dynamic(() => import('@/components/TechModel3D'), { ssr: false });
 
 function useRevealOnScroll(options = {}) {
   const ref = useRef(null);
@@ -56,6 +54,7 @@ export default function Home() {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [scrollPercent, setScrollPercent] = useState(0);
   const [headerLightBg, setHeaderLightBg] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const [isShowcaseHover, setIsShowcaseHover] = useState(false);
   const [showcaseCursor, setShowcaseCursor] = useState({ x: 0, y: 0 });
   const heroRef = useRef(null);
@@ -92,15 +91,27 @@ export default function Home() {
     };
   }, []);
 
-  // Header color: dark text when over light background (About section)
+  // Header color + active section tracking
   useEffect(() => {
+    const sectionIds = ['home', 'about', 'services', 'selected', 'contact'];
     const update = () => {
       const about = aboutRef.current;
-      if (!about) return;
-      const rect = about.getBoundingClientRect();
-      const headerHeight = 56;
-      const isOverLight = rect.top < headerHeight && rect.bottom > 0;
-      setHeaderLightBg(isOverLight);
+      if (about) {
+        const rect = about.getBoundingClientRect();
+        const headerHeight = 56;
+        const isOverLight = rect.top < headerHeight && rect.bottom > 0;
+        setHeaderLightBg(isOverLight);
+      }
+
+      let current = 'home';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 80) current = id;
+        }
+      }
+      setActiveSection(current);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -288,12 +299,44 @@ export default function Home() {
             style={{
               color: 'inherit',
               textDecoration: 'none',
-              fontSize: 14,
-              letterSpacing: '0.02em',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
               opacity: 0.95,
             }}
           >
-            Z.VENABLES
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ flexShrink: 0 }}
+            >
+              <path
+                d="M12 12C10.5 9.5 7 6.5 3 5c0 0-0.5 4.5 3 7.5C9.5 15.5 12 14 12 12z"
+                fill="currentColor"
+                opacity="0.85"
+              />
+              <path
+                d="M12 12C13.5 9.5 17 6.5 21 5c0 0 0.5 4.5-3 7.5-3.5 3-6 1.5-6-0.5z"
+                fill="currentColor"
+                opacity="0.6"
+              />
+              <path
+                d="M12 12c-1 2.5-3 5.5-6.5 7.5 0 0 3.5 0.5 5.5-2 1-1.2 1-3.5 1-5.5z"
+                fill="currentColor"
+                opacity="0.7"
+              />
+              <path
+                d="M12 12c1 2.5 3 5.5 6.5 7.5 0 0-3.5 0.5-5.5-2-1-1.2-1-3.5-1-5.5z"
+                fill="currentColor"
+                opacity="0.5"
+              />
+            </svg>
+            <span style={{ fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase' as const }}>
+              Butterfly Studio
+            </span>
           </a>
         </div>
 
@@ -310,24 +353,31 @@ export default function Home() {
             opacity: 0.9,
           }}
         >
-          <a href="#home" style={{ color: 'inherit', textDecoration: 'none', opacity: 0.65 }}>
-            (HOME)
-          </a>
-          <a href="#about" style={{ color: 'inherit', textDecoration: 'none' }}>
-            (ABOUT)
-          </a>
-          <a href="#services" style={{ color: 'inherit', textDecoration: 'none' }}>
-            (SERVICES)
-          </a>
-          <Link href="/packages" style={{ color: 'inherit', textDecoration: 'none' }}>
-            (PACKAGES)
-          </Link>
-          <a href="#selected" style={{ color: 'inherit', textDecoration: 'none' }}>
-            (SHOWCASE)
-          </a>
-          <a href="#contact" style={{ color: 'inherit', textDecoration: 'none' }}>
-            (CONTACT)
-          </a>
+          {[
+            { href: '#home', label: 'HOME', id: 'home' },
+            { href: '#about', label: 'ABOUT', id: 'about' },
+            { href: '#services', label: 'SERVICES', id: 'services' },
+            { href: '/packages', label: 'PACKAGES', id: 'packages', isLink: true },
+            { href: '#selected', label: 'SHOWCASE', id: 'selected' },
+            { href: '#contact', label: 'CONTACT', id: 'contact' },
+          ].map((item) => {
+            const isActive = activeSection === item.id;
+            const style = {
+              color: isActive ? '#5da3b9' : 'inherit',
+              textDecoration: 'none' as const,
+              transition: 'color 0.2s ease',
+              opacity: isActive ? 1 : undefined,
+            };
+            return item.isLink ? (
+              <Link key={item.id} href={item.href} style={style}>
+                ({item.label})
+              </Link>
+            ) : (
+              <a key={item.id} href={item.href} style={style}>
+                ({item.label})
+              </a>
+            );
+          })}
         </nav>
 
         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', fontSize: 12, letterSpacing: '0.06em', opacity: 0.9 }}>
@@ -401,49 +451,42 @@ export default function Home() {
             >
                      <div
                        style={{
-                         display: 'grid',
-                         gridTemplateColumns: '1fr 1fr',
-                         gridTemplateRows: 'auto auto auto',
-                         columnGap: 'clamp(10px, 2vw, 56px)',
+                         display: 'flex',
+                         flexDirection: 'column',
+                         alignItems: 'center',
+                         textAlign: 'center',
                        }}
                      >
                        <div
                          className="hero-entrance-child hero-entrance-child-1"
-                         style={{
-                           gridColumn: '1 / 2',
-                           gridRow: '1 / 3',
-                           justifySelf: 'end',
-                           textAlign: 'left',
-                           maxWidth: 520,
-                         }}
                        >
                          <span ref={venablesTextRef} style={{ display: 'block' }}>
                            Butterfly
                          </span>
-                         <div
-                           className="hero-entrance-child hero-entrance-child-3"
-                           style={{
-                             marginTop: 'clamp(12px, 1.5vw, 24px)',
-                             fontFamily:
-                               'var(--font-neue-montreal), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                             fontWeight: 400,
-                             fontSize: 'clamp(14px, 1.6vw, 20px)',
-                             lineHeight: 1.4,
-                             letterSpacing: '-0.01em',
-                             opacity: 0.82,
-                             color: '#fff',
-                             mixBlendMode: 'difference',
-                             isolation: 'isolate',
-                           }}
-                         >
-                           Websites for Melbourne Businesses — Built Fast, Hosted Properly, Maintained Monthly.
-                         </div>
                        </div>
                        <div
                          className="hero-entrance-child hero-entrance-child-2"
-                         style={{ gridColumn: '2 / 3', gridRow: 3, textAlign: 'left' }}
                        >
                          STUDIO
+                       </div>
+                       <div
+                         className="hero-entrance-child hero-entrance-child-3"
+                         style={{
+                           marginTop: 'clamp(12px, 1.5vw, 24px)',
+                           fontFamily:
+                             'var(--font-neue-montreal), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                           fontWeight: 400,
+                           fontSize: 'clamp(14px, 1.6vw, 20px)',
+                           lineHeight: 1.4,
+                           letterSpacing: '-0.01em',
+                           opacity: 0.55,
+                           color: '#fff',
+                           mixBlendMode: 'difference',
+                           isolation: 'isolate',
+                           maxWidth: 600,
+                         }}
+                       >
+                         Creating Websites for Melbourne Businesses — Built Fast, Hosted Properly, Maintained Monthly.
                        </div>
                      </div>
             </div>
@@ -454,9 +497,8 @@ export default function Home() {
             className="hero-entrance-child hero-entrance-child-4"
             style={{
               display: 'flex',
-              gap: 16,
-              marginTop: 'clamp(28px, 3vw, 44px)',
               justifyContent: 'center',
+              marginTop: 'clamp(28px, 3vw, 44px)',
               pointerEvents: 'auto',
             }}
           >
@@ -478,34 +520,6 @@ export default function Home() {
               onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
             >
               Book a Call
-            </a>
-            <a
-              href="#selected"
-              style={{
-                display: 'inline-block',
-                padding: '12px 24px',
-                background: 'transparent',
-                color: '#fff',
-                textDecoration: 'none',
-                fontSize: 11,
-                fontWeight: 500,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                border: '1px solid rgba(255,255,255,0.5)',
-                transition: 'opacity 400ms cubic-bezier(0.16, 1, 0.3, 1), border-color 400ms, background 400ms',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.opacity = '1';
-                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.9)';
-                e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.opacity = '1';
-                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.5)';
-                e.currentTarget.style.background = 'transparent';
-              }}
-            >
-              View Work
             </a>
           </div>
 
@@ -626,178 +640,227 @@ export default function Home() {
         style={{
           background: '#111111',
           color: '#fff',
-          padding: 'clamp(24px, 3vw, 48px) clamp(40px, 6vw, 120px) clamp(80px, 12vw, 160px) clamp(40px, 6vw, 120px)',
+          padding: 'clamp(80px, 10vw, 140px) clamp(40px, 6vw, 120px) clamp(80px, 12vw, 160px) clamp(40px, 6vw, 120px)',
         }}
       >
-        <div style={{ maxWidth: 1400, margin: '0 auto', textAlign: 'center' }}>
-          {/* Services */}
+        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+          {/* Services Header */}
           <Reveal stagger>
-            <div
-              style={{
-                marginBottom: 'clamp(80px, 12vw, 140px)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
+            <div style={{ textAlign: 'center', marginBottom: 'clamp(48px, 6vw, 72px)' }}>
               <div
                 className="reveal-child"
                 style={{
-                  fontSize: 14,
-                  letterSpacing: '0.18em',
+                  fontSize: 12,
+                  letterSpacing: '0.2em',
                   textTransform: 'uppercase',
-                  color: 'rgba(255,255,255,0.9)',
-                  marginBottom: 'clamp(32px, 4vw, 48px)',
+                  color: 'rgba(255,255,255,0.45)',
+                  marginBottom: 'clamp(14px, 2vw, 24px)',
                 }}
               >
                 ({titlePad}SERVICES{titlePad})
               </div>
-              <div
-                className="services-list"
+              <h2
+                className="reveal-child"
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0,
+                  fontSize: 'clamp(24px, 3vw, 38px)',
+                  fontWeight: 400,
+                  lineHeight: 1.25,
+                  letterSpacing: '-0.02em',
                   maxWidth: 560,
-                  width: '100%',
+                  margin: '0 auto',
+                  opacity: 0.92,
                 }}
               >
-                {[
-                  {
-                    title: 'Website Build',
-                    desc: 'Custom-designed, mobile-first websites built using modern frameworks for speed and reliability.',
-                  },
-                  {
-                    title: 'Hosting & Care Plans',
-                    desc: 'Secure hosting, backups, updates, performance monitoring, and small content changes included monthly.',
-                  },
-                  {
-                    title: 'Local Growth Setup',
-                    desc: 'Google Business optimization guidance, on-page SEO structure, booking system integrations.',
-                  },
-                ].map((s) => (
-                  <div
-                    key={s.title}
-                    className="reveal-child"
-                    style={{
-                      padding: 'clamp(20px, 2.5vw, 28px) 0',
-                      borderTop: '1px solid rgba(255,255,255,0.12)',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <div
+                Everything you need,{' '}
+                <span style={{ color: '#5da3b9' }}>nothing</span> you don&apos;t.
+              </h2>
+            </div>
+          </Reveal>
+
+          {/* Service Cards */}
+          <Reveal stagger>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: 'clamp(14px, 1.8vw, 20px)',
+                marginBottom: 'clamp(48px, 6vw, 72px)',
+              }}
+            >
+              {[
+                {
+                  title: 'Website Build',
+                  desc: 'Custom-designed, mobile-first websites built using modern frameworks for speed and reliability.',
+                  num: '01',
+                },
+                {
+                  title: 'Hosting & Care',
+                  desc: 'Secure hosting, backups, updates, performance monitoring, and small content changes included monthly.',
+                  num: '02',
+                },
+                {
+                  title: 'Local Growth',
+                  desc: 'Google Business optimization guidance, on-page SEO structure, booking system integrations.',
+                  num: '03',
+                },
+              ].map((s) => (
+                <div
+                  key={s.title}
+                  className="reveal-child"
+                  style={{
+                    padding: 'clamp(28px, 3vw, 40px) clamp(28px, 3vw, 36px)',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    textAlign: 'left',
+                    transition: 'all 500ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                    e.currentTarget.style.borderColor = 'rgba(93,163,185,0.25)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.02)';
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 'clamp(16px, 2vw, 24px)' }}>
+                    <span
                       style={{
-                        fontSize: 12,
-                        letterSpacing: '0.14em',
+                        fontSize: 10,
+                        letterSpacing: '0.1em',
+                        color: '#5da3b9',
+                        opacity: 0.7,
+                      }}
+                    >
+                      {s.num}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        letterSpacing: '0.16em',
                         textTransform: 'uppercase',
-                        marginBottom: 12,
                         opacity: 0.9,
                       }}
                     >
                       {s.title}
-                    </div>
-                    <p
-                      style={{
-                        fontSize: 'clamp(15px, 1.6vw, 19px)',
-                        lineHeight: 1.5,
-                        letterSpacing: '-0.01em',
-                        opacity: 0.82,
-                      }}
-                    >
-                      {s.desc}
-                    </p>
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <p
+                    style={{
+                      fontSize: 'clamp(14px, 1.5vw, 17px)',
+                      lineHeight: 1.55,
+                      letterSpacing: '-0.005em',
+                      opacity: 0.6,
+                    }}
+                  >
+                    {s.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+
+          {/* View Packages CTA */}
+          <Reveal>
+            <div className="reveal-child" style={{ textAlign: 'center', marginBottom: 'clamp(80px, 10vw, 120px)' }}>
               <Link
                 href="/packages"
                 style={{
                   display: 'inline-block',
-                  marginTop: 'clamp(32px, 4vw, 48px)',
-                  padding: '12px 24px',
-                  background: '#fff',
-                  color: '#000',
+                  padding: '14px 32px',
+                  background: 'transparent',
+                  color: '#fff',
+                  border: '1px solid rgba(255,255,255,0.2)',
                   textDecoration: 'none',
                   fontSize: 11,
                   fontWeight: 500,
-                  letterSpacing: '0.14em',
+                  letterSpacing: '0.16em',
                   textTransform: 'uppercase',
-                  transition: 'opacity 400ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'all 400ms cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.85')}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#5da3b9';
+                  e.currentTarget.style.color = '#111';
+                  e.currentTarget.style.borderColor = '#5da3b9';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = '#fff';
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)';
+                }}
               >
                 View Packages
               </Link>
             </div>
           </Reveal>
 
-          <Reveal>
-            <div className="reveal-child">
-              <TechModel3D />
-            </div>
-          </Reveal>
+          {/* Divider */}
+          <div
+            style={{
+              width: 40,
+              height: 1,
+              background: 'linear-gradient(90deg, transparent, rgba(93,163,185,0.4), transparent)',
+              margin: 'clamp(48px, 6vw, 80px) auto',
+            }}
+          />
 
-          {/* Who I Work With - below Services */}
+          {/* Who I Work With */}
           <Reveal stagger>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
+            <div style={{ textAlign: 'center', marginBottom: 'clamp(36px, 4vw, 52px)' }}>
               <div
                 className="reveal-child"
                 style={{
-                  fontSize: 14,
-                  letterSpacing: '0.18em',
+                  fontSize: 11,
+                  letterSpacing: '0.2em',
                   textTransform: 'uppercase',
-                  color: 'rgba(255,255,255,0.9)',
-                  marginBottom: 'clamp(32px, 4vw, 48px)',
+                  color: 'rgba(255,255,255,0.45)',
+                  marginBottom: 12,
                 }}
               >
                 ({titlePad}WHO I WORK WITH{titlePad})
               </div>
-              <ul
-                className="clients-list"
-                style={{
-                  listStyle: 'none',
-                  padding: 0,
-                  margin: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 0,
-                  maxWidth: 420,
-                  width: '100%',
-                  alignItems: 'center',
-                }}
-              >
-                {[
-                  'Boutique gyms & fitness studios',
-                  'Barbers & salons',
-                  'Cafes & hospitality venues',
-                  'Allied health clinics',
-                  'Trades & service businesses',
-                ].map((item) => (
-                  <li
-                    key={item}
-                    className="reveal-child"
-                    style={{
-                      fontSize: 'clamp(16px, 1.8vw, 21px)',
-                      lineHeight: 1.5,
-                      letterSpacing: '-0.01em',
-                      opacity: 0.88,
-                      padding: 'clamp(14px, 1.8vw, 22px) 0',
-                      borderTop: '1px solid rgba(255,255,255,0.08)',
-                      textAlign: 'center',
-                      width: '100%',
-                    }}
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
+            </div>
+          </Reveal>
+
+          <Reveal stagger>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: 0,
+                maxWidth: 680,
+                margin: '0 auto',
+              }}
+            >
+              {[
+                'Boutique gyms & fitness studios',
+                'Barbers & salons',
+                'Cafes & hospitality venues',
+                'Allied health clinics',
+                'Trades & service businesses',
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="reveal-child"
+                  style={{
+                    fontSize: 'clamp(14px, 1.5vw, 17px)',
+                    lineHeight: 1,
+                    letterSpacing: '-0.005em',
+                    padding: 'clamp(14px, 1.8vw, 20px) 0',
+                    borderBottom: '1px solid rgba(255,255,255,0.05)',
+                    textAlign: 'center',
+                    gridColumn: '1 / -1',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <span style={{ color: '#5da3b9', fontSize: 8, opacity: 0.5 }}>&#x2014;</span>
+                  <span style={{ opacity: 0.6 }}>{item}</span>
+                  <span style={{ color: '#5da3b9', fontSize: 8, opacity: 0.5 }}>&#x2014;</span>
+                </div>
+              ))}
             </div>
           </Reveal>
         </div>
@@ -935,51 +998,193 @@ export default function Home() {
         style={{
           background: '#111111',
           color: '#fff',
-          padding: 'clamp(80px, 12vw, 160px) clamp(40px, 6vw, 120px)',
+          padding: 'clamp(80px, 10vw, 140px) clamp(40px, 6vw, 120px) clamp(60px, 8vw, 100px)',
         }}
       >
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+          {/* Header */}
           <Reveal stagger>
-            <div style={{ marginBottom: 'clamp(40px, 6vw, 80px)', textAlign: 'center' }}>
+            <div style={{ textAlign: 'center', marginBottom: 'clamp(48px, 6vw, 72px)' }}>
               <div
                 className="reveal-child"
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 24,
+                  fontSize: 12,
+                  letterSpacing: '0.2em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(255,255,255,0.45)',
+                  marginBottom: 'clamp(14px, 2vw, 24px)',
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 14,
-                    letterSpacing: '0.18em',
-                    textTransform: 'uppercase',
-                    color: 'rgba(255,255,255,0.9)',
-                  }}
-                >
-                  ({titlePad}CONTACT{titlePad})
-                </div>
+                ({titlePad}CONTACT{titlePad})
               </div>
-              <p
+              <h2
                 className="reveal-child"
                 style={{
-                  fontSize: 'clamp(20px, 2.5vw, 32px)',
+                  fontSize: 'clamp(24px, 3vw, 38px)',
                   fontWeight: 400,
-                  lineHeight: 1.3,
-                  letterSpacing: '-0.01em',
-                  maxWidth: '80%',
+                  lineHeight: 1.25,
+                  letterSpacing: '-0.02em',
+                  maxWidth: 560,
                   margin: '0 auto',
                   opacity: 0.92,
                 }}
               >
-                Let's build something precise and beautiful.
-              </p>
-              <div
+                Let&apos;s build something{' '}
+                <span style={{ color: '#5da3b9' }}>precise</span> and beautiful.
+              </h2>
+              <p
                 className="reveal-child"
-                style={{ marginTop: 24, fontSize: 'clamp(16px, 1.8vw, 22px)', opacity: 0.75 }}
+                style={{
+                  fontSize: 'clamp(15px, 1.6vw, 18px)',
+                  lineHeight: 1.6,
+                  opacity: 0.5,
+                  maxWidth: 420,
+                  margin: 'clamp(16px, 2vw, 24px) auto 0',
+                  letterSpacing: '0.01em',
+                }}
               >
-                hello@placeholder.studio
+                Book a free 30-minute consultation, or reach out directly.
+              </p>
+            </div>
+          </Reveal>
+
+          {/* Two-column: Info + Calendly */}
+          <Reveal stagger>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: 'clamp(32px, 4vw, 56px)',
+                alignItems: 'start',
+              }}
+            >
+              {/* Left: Contact details */}
+              <div className="reveal-child">
+                <div
+                  style={{
+                    padding: 'clamp(28px, 3vw, 40px) clamp(28px, 3vw, 36px)',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 10,
+                      letterSpacing: '0.18em',
+                      textTransform: 'uppercase',
+                      color: 'rgba(255,255,255,0.45)',
+                      marginBottom: 'clamp(20px, 2.5vw, 32px)',
+                    }}
+                  >
+                    Get in touch
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(20px, 2.5vw, 28px)' }}>
+                    <div>
+                      <div style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#5da3b9', opacity: 0.8, marginBottom: 6 }}>
+                        Email
+                      </div>
+                      <a
+                        href="mailto:hello@placeholder.studio"
+                        style={{
+                          color: '#fff',
+                          textDecoration: 'none',
+                          fontSize: 'clamp(15px, 1.6vw, 18px)',
+                          opacity: 0.8,
+                          transition: 'opacity 300ms ease',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.8'; }}
+                      >
+                        hello@placeholder.studio
+                      </a>
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#5da3b9', opacity: 0.8, marginBottom: 6 }}>
+                        Location
+                      </div>
+                      <div style={{ fontSize: 'clamp(15px, 1.6vw, 18px)', opacity: 0.8 }}>
+                        Melbourne, Australia
+                      </div>
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#5da3b9', opacity: 0.8, marginBottom: 6 }}>
+                        Response time
+                      </div>
+                      <div style={{ fontSize: 'clamp(15px, 1.6vw, 18px)', opacity: 0.8 }}>
+                        Within 24 hours
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div
+                    style={{
+                      width: '100%',
+                      height: 1,
+                      background: 'rgba(255,255,255,0.06)',
+                      margin: 'clamp(24px, 3vw, 36px) 0',
+                    }}
+                  />
+
+                  <p style={{ fontSize: 'clamp(13px, 1.3vw, 15px)', lineHeight: 1.6, opacity: 0.4 }}>
+                    Not sure which package is right? Book a call and we&apos;ll figure it out together — no pressure.
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: Calendly embed */}
+              <div className="reveal-child">
+                <div
+                  style={{
+                    background: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: 'clamp(20px, 2.5vw, 28px) clamp(28px, 3vw, 36px)',
+                      borderBottom: '1px solid rgba(255,255,255,0.06)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: '#5da3b9',
+                        opacity: 0.8,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: 10,
+                        letterSpacing: '0.18em',
+                        textTransform: 'uppercase',
+                        color: 'rgba(255,255,255,0.45)',
+                      }}
+                    >
+                      Schedule a consultation
+                    </span>
+                  </div>
+                  <div style={{ height: 720, overflow: 'hidden', position: 'relative' }}>
+                    <iframe
+                      src="https://calendly.com/zackvenables00/30min?hide_gdpr_banner=1&background_color=111111&text_color=ffffff&primary_color=5da3b9"
+                      width="100%"
+                      height="950"
+                      scrolling="no"
+                      style={{ border: 'none', display: 'block', overflow: 'hidden', position: 'absolute', top: 0, left: 0 }}
+                      title="Schedule a consultation"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </Reveal>
@@ -987,12 +1192,45 @@ export default function Home() {
       </section>
 
       {/* FOOTER */}
-      <footer style={{ background: '#111111', color: '#fff', padding: '40px 20px 40px clamp(40px, 6vw, 120px)' }}>
-        <Reveal>
-          <div style={{ maxWidth: 1400, fontSize: 12, opacity: 0.6 }}>
+      <footer
+        style={{
+          background: '#111111',
+          color: '#fff',
+          padding: 'clamp(32px, 4vw, 48px) clamp(40px, 6vw, 120px)',
+          borderTop: '1px solid rgba(255,255,255,0.05)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1100,
+            margin: '0 auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ fontSize: 12, opacity: 0.4 }}>
             © {new Date().getFullYear()} Butterfly Studio
           </div>
-        </Reveal>
+          <div style={{ display: 'flex', gap: 24 }}>
+            <a
+              href="#home"
+              style={{ color: '#fff', textDecoration: 'none', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.35, transition: 'opacity 300ms ease' }}
+              onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.8'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.35'; }}
+            >
+              Top
+            </a>
+            <a
+              href="mailto:hello@placeholder.studio"
+              style={{ color: '#fff', textDecoration: 'none', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.35, transition: 'opacity 300ms ease' }}
+              onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.8'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.35'; }}
+            >
+              Email
+            </a>
+          </div>
+        </div>
       </footer>
 
       {/* WORK DETAIL POPUP */}
